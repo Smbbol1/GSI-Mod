@@ -12,24 +12,25 @@ jobs:
   inspeccionar:
     runs-on: ubuntu-latest
     steps:
-      - name: Liberar espacio e instalar herramientas
+      - name: Instalar herramientas
+        run: sudo apt-get update && sudo apt-get install -y xz-utils curl
+      - name: Descargar al vuelo en /mnt y analizar GSI
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo apt-get update && sudo apt-get install -y xz-utils curl
-      - name: Descargar al vuelo y analizar GSI
-        run: |
-          curl -fSL "${{ github.event.inputs.gsi_url }}" | xz -d > gsi.img
-          mkdir -p mnt
-          sudo mount -t ext4 -o loop,ro gsi.img mnt
+          set -e
+          sudo mkdir -p /mnt/work /mnt/sys
+          sudo chmod 777 /mnt/work
+          curl -fSL "${{ github.event.inputs.gsi_url }}" -o /mnt/work/gsi.img.xz
+          xz -d /mnt/work/gsi.img.xz
+          sudo mount -t ext4 -o loop,ro /mnt/work/gsi.img /mnt/sys
           {
             echo "=== ESPACIO ==="
-            df -h mnt
+            df -h /mnt/sys
             echo "=== BUILD.PROP ==="
-            cat mnt/system/build.prop mnt/system/product/etc/build.prop mnt/system/system_ext/etc/build.prop 2>/dev/null
+            cat /mnt/sys/system/build.prop /mnt/sys/product/etc/build.prop /mnt/sys/system_ext/etc/build.prop 2>/dev/null || true
             echo "=== APPS ==="
-            find mnt/system -maxdepth 4 -type d \( -name "app" -o -name "priv-app" \) -exec find {} -maxdepth 1 -mindepth 1 -type d \; 2>/dev/null | sort
+            find /mnt/sys/system -maxdepth 4 -type d \( -name "app" -o -name "priv-app" \) -exec find {} -maxdepth 1 -mindepth 1 -type d \; 2>/dev/null | sort
           } > reporte_gsi.txt
-          sudo umount mnt
+          sudo umount /mnt/sys
       - uses: actions/upload-artifact@v4
         with:
           name: reporte-gsi
