@@ -6,12 +6,13 @@ on:
       gsi_url:
         description: "URL de descarga .img.xz de la GSI"
         required: true
+        default: "https://github.com"
 
 jobs:
   inspeccionar:
     runs-on: ubuntu-latest
     steps:
-      - name: Liberar espacio e instalar xz
+      - name: Liberar espacio e instalar herramientas
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           sudo apt-get update && sudo apt-get install -y xz-utils curl
@@ -21,9 +22,12 @@ jobs:
           mkdir -p mnt
           sudo mount -t ext4 -o loop,ro gsi.img mnt
           {
-            echo "=== ESPACIO ==="; df -h mnt
-            echo "=== BUILD.PROP ==="; cat mnt/system/build.prop mnt/system/product/etc/build.prop mnt/system/system_ext/etc/build.prop 2>/dev/null
-            echo "=== APPS ==="; find mnt/system -maxdepth 4 \( -path "*/app/*" -o -path "*/priv-app/*" \) -type d 2>/dev/null | sort
+            echo "=== ESPACIO ==="
+            df -h mnt
+            echo "=== BUILD.PROP ==="
+            cat mnt/system/build.prop mnt/system/product/etc/build.prop mnt/system/system_ext/etc/build.prop 2>/dev/null
+            echo "=== APPS ==="
+            find mnt/system -maxdepth 4 -type d \( -name "app" -o -name "priv-app" \) -exec find {} -maxdepth 1 -mindepth 1 -type d \; 2>/dev/null | sort
           } > reporte_gsi.txt
           sudo umount mnt
       - uses: actions/upload-artifact@v4
