@@ -15,14 +15,29 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Instalar herramientas
-        run: sudo apt-get update && sudo apt-get install -y e2fsprogs xz-utils curl
+      - name: Instalar herramientas y compilar UltraBatteryTile
+        run: |
+          set -e
+          sudo apt-get update && sudo apt-get install -y e2fsprogs xz-utils curl zip
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
+          AJ=$(ls $ANDROID_HOME/platforms/android-*/android.jar | tail -n 1)
+          mkdir -p build_tile/classes build_tile/dex mods/system/priv-app/UltraBatteryTile
+          javac --release 11 -cp "$AJ" -d build_tile/classes tile_src/java/com/custom/ultrabattery/*.java
+          "$BT/d8" --min-api 29 --output build_tile/dex $(find build_tile/classes -name "*.class")
+          "$BT/aapt2" link -o build_tile/unaligned.apk -I "$AJ" --manifest tile_src/AndroidManifest.xml --min-sdk-version 29 --target-sdk-version 34
+          cd build_tile/dex && zip -q ../unaligned.apk classes.dex && cd ../..
+          "$BT/zipalign" -f 4 build_tile/unaligned.apk build_tile/aligned.apk
+          keytool -genkeypair -v -keystore build_tile/debug.jks -storepass android -alias tile -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=UltraTile"
+          "$BT/apksigner" sign --ks build_tile/debug.jks --ks-pass pass:android --out mods/system/priv-app/UltraBatteryTile/UltraBatteryTile.apk build_tile/aligned.apk
       - name: Descargar en /mnt y modificar GSI
         run: |
           set -e
           sudo mkdir -p /mnt/work /mnt/sys
           sudo chmod 777 /mnt/work
-          curl -fSL "${{ github.event.inputs.gsi_url }}" -o /mnt/work/gsi.img.xz
+          URL="${{ github.event.inputs.gsi_url }}"
+          BASE=$(basename "$URL" .img.xz)
+          echo "OUT_NAME=${BASE}-MOD.img.xz" >> $GITHUB_ENV
+          curl -fSL "$URL" -o /mnt/work/gsi.img.xz
           xz -d /mnt/work/gsi.img.xz
           truncate -s +500M /mnt/work/gsi.img
           resize2fs -f /mnt/work/gsi.img
@@ -33,11 +48,11 @@ jobs:
           sudo umount /mnt/sys
           e2fsck -fy /mnt/work/gsi.img || true
           resize2fs -M /mnt/work/gsi.img
-          mv /mnt/work/gsi.img /mnt/work/gsi_mod.img
-          xz -T0 -6 /mnt/work/gsi_mod.img
+          mv /mnt/work/gsi.img "/mnt/work/${BASE}-MOD.img"
+          xz -T0 -6 "/mnt/work/${BASE}-MOD.img"
       - name: Publicar GSI modificada en Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="mod-gsi-$(date +%Y%m%d-%H%M)"
-          gh release create "$TAG" /mnt/work/gsi_mod.img.xz --title "GSI Modificada ($TAG)" --notes "GSI optimizada con Debloat y build.prop desde GSI-Mod"
+          gh release create "$TAG" "/mnt/work/${{ env.OUT_NAME }}" --title "${{ env.OUT_NAME }}" --notes "GSI Universal Optimizada (Debloat + Ultra Ahorro + Control CPU + Hibernacion)"
