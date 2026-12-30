@@ -6,7 +6,7 @@ on:
       gsi_url:
         description: "URL de descarga .img.xz de la GSI"
         required: true
-        default: "PEGA_AQUI_TU_URL_DE_GSI.img.xz"
+        default: "https://github.com/Doze-off/ProjectInfinity-X_gsi/releases/download/2026-09-20/Infinity-X-3.12-GSI_treble_arm64-ab-GAPPS-Official-20260920.img.xz"
 
 jobs:
   modificar:
@@ -16,28 +16,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Instalar herramientas
-        run: sudo apt-get update && sudo apt-get install -y e2fsprogs xz-utils
-      - name: Descargar y descomprimir GSI
+        run: sudo apt-get update && sudo apt-get install -y e2fsprogs xz-utils curl
+      - name: Descargar en /mnt y modificar GSI
         run: |
-          wget -q "${{ github.event.inputs.gsi_url }}" -O gsi.img.xz
-          xz -d gsi.img.xz
-      - name: Montar y modificar GSI
-        run: |
-          truncate -s +500M gsi.img
-          resize2fs -f gsi.img
-          e2fsck -fy -E unshare_blocks gsi.img || true
-          resize2fs -f gsi.img
-          mkdir -p mnt_sys
-          sudo mount -t ext4 -o loop,rw gsi.img mnt_sys
-          sudo bash modificar_gsi.sh mnt_sys
-          sudo umount mnt_sys
-          e2fsck -fy gsi.img || true
-          resize2fs -M gsi.img
-          mv gsi.img gsi_mod.img
-          xz -T0 -6 gsi_mod.img
-      - name: Publicar Release
+          set -e
+          sudo mkdir -p /mnt/work /mnt/sys
+          sudo chmod 777 /mnt/work
+          curl -fSL "${{ github.event.inputs.gsi_url }}" -o /mnt/work/gsi.img.xz
+          xz -d /mnt/work/gsi.img.xz
+          truncate -s +500M /mnt/work/gsi.img
+          resize2fs -f /mnt/work/gsi.img
+          e2fsck -fy -E unshare_blocks /mnt/work/gsi.img || true
+          resize2fs -f /mnt/work/gsi.img
+          sudo mount -t ext4 -o loop,rw /mnt/work/gsi.img /mnt/sys
+          sudo bash modificar_gsi.sh /mnt/sys
+          sudo umount /mnt/sys
+          e2fsck -fy /mnt/work/gsi.img || true
+          resize2fs -M /mnt/work/gsi.img
+          mv /mnt/work/gsi.img /mnt/work/gsi_mod.img
+          xz -T0 -6 /mnt/work/gsi_mod.img
+      - name: Publicar GSI modificada en Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="mod-gsi-$(date +%Y%m%d-%H%M)"
-          gh release create "$TAG" gsi_mod.img.xz --title "GSI Modificada ($TAG)" --notes "GSI personalizada desde GSI-Mod"
+          gh release create "$TAG" /mnt/work/gsi_mod.img.xz --title "GSI Modificada ($TAG)" --notes "GSI optimizada con Debloat y build.prop desde GSI-Mod"
