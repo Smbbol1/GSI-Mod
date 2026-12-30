@@ -6,7 +6,7 @@ on:
       gsi_url:
         description: "URL de descarga .img.xz de la GSI"
         required: true
-        default: "https://github.com"
+        default: "https://github.com/Doze-off/ProjectInfinity-X_gsi/releases/download/2026-09-20/Infinity-X-3.12-GSI_treble_arm64-ab-GAPPS-Official-20260920.img.xz"
 
 jobs:
   inspeccionar:
