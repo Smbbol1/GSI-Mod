@@ -1,0 +1,31 @@
+name: Inspeccionar Estructura GSI
+
+on:
+  workflow_dispatch:
+    inputs:
+      gsi_url:
+        description: "URL de descarga .img.xz de la GSI"
+        required: true
+
+jobs:
+  inspeccionar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar herramientas
+        run: sudo apt-get update && sudo apt-get install -y xz-utils
+      - name: Descargar y analizar GSI
+        run: |
+          wget -q "${{ github.event.inputs.gsi_url }}" -O gsi.img.xz
+          xz -d gsi.img.xz
+          mkdir -p mnt
+          sudo mount -t ext4 -o loop,ro gsi.img mnt
+          {
+            echo "=== ESPACIO ==="; df -h mnt
+            echo "=== BUILD.PROP ==="; cat mnt/system/build.prop mnt/system/product/etc/build.prop mnt/system/system_ext/etc/build.prop 2>/dev/null
+            echo "=== APPS ==="; find mnt/system -maxdepth 4 \( -path "*/app/*" -o -path "*/priv-app/*" \) -type d 2>/dev/null | sort
+          } > reporte_gsi.txt
+          sudo umount mnt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reporte-gsi
+          path: reporte_gsi.txt
