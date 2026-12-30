@@ -1,0 +1,43 @@
+name: Modificar GSI
+
+on:
+  workflow_dispatch:
+    inputs:
+      gsi_url:
+        description: "URL de descarga .img.xz de la GSI"
+        required: true
+        default: "PEGA_AQUI_TU_URL_DE_GSI.img.xz"
+
+jobs:
+  modificar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar herramientas
+        run: sudo apt-get update && sudo apt-get install -y e2fsprogs xz-utils
+      - name: Descargar y descomprimir GSI
+        run: |
+          wget -q "${{ github.event.inputs.gsi_url }}" -O gsi.img.xz
+          xz -d gsi.img.xz
+      - name: Montar y modificar GSI
+        run: |
+          truncate -s +500M gsi.img
+          resize2fs -f gsi.img
+          e2fsck -fy -E unshare_blocks gsi.img || true
+          resize2fs -f gsi.img
+          mkdir -p mnt_sys
+          sudo mount -t ext4 -o loop,rw gsi.img mnt_sys
+          sudo bash modificar_gsi.sh mnt_sys
+          sudo umount mnt_sys
+          e2fsck -fy gsi.img || true
+          resize2fs -M gsi.img
+          mv gsi.img gsi_mod.img
+          xz -T0 -6 gsi_mod.img
+      - name: Publicar Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="mod-gsi-$(date +%Y%m%d-%H%M)"
+          gh release create "$TAG" gsi_mod.img.xz --title "GSI Modificada ($TAG)" --notes "GSI personalizada desde GSI-Mod"
