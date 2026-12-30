@@ -16,7 +16,6 @@ if [ -d "mods/system" ] && [ "$(ls -A mods/system 2>/dev/null)" ]; then
 fi
 
 # 2. DEBLOAT SEGURO + ELIMINACION DE WAKELOCKS DE BATERIA
-rm -rf   "$SYS/app/BasicDreams"   "$SYS/app/BookmarkProvider"   "$SYS/app/BuiltInPrintService"   "$SYS/app/EasterEgg"   "$SYS/app/GooglePrintRecommendationService"   "$SYS/app/PartnerBookmarksProvider"   "$SYS/app/PrintSpooler"   "$SYS/priv-app/BuiltInPrintService"   "$SYS/priv-app/DeviceDiagnostics"   "$SYS/priv-app/LiveWallpapersPicker"   "$SYS/product/app/Glimpse"   "$SYS/product/app/GoogleLocationHistory"   "$SYS/product/app/Jelly"   "$SYS/product/app/MarkupGoogle_v2"   "$SYS/product/app/PhotoTable"   "$SYS/product/app/SpeechServicesByGoogle"   "$SYS/product/app/WallpaperEmojiPrebuilt-foldable-wallpaper"   "$SYS/product/app/talkback"   "$SYS/product/priv-app/AndroidAutoStub"   "$SYS/product/priv-app/GoogleOneTimeInitializer"   "$SYS/product/priv-app/GooglePartnerSetup"   "$SYS/product/priv-app/Velvet"   "$SYS/system_ext/app/OmniJaws"   "$SYS/system_ext/priv-app/AxThemeStore"   "$SYS/system_ext/priv-app/ColumbusService"   "$SYS/system_ext/priv-app/GameSpace"   "$SYS/system_ext/priv-app/LMOFreeform"   "$SYS/system_ext/priv-app/LMOFreeformSidebar"   "$SYS/system_ext/priv-app/MagicPortraitWallpapers"
 
 # 3. SCRIPT INIT PARA DOZE AGRESIVO (DEEP SLEEP EN 30 SEGUNDOS)
 mkdir -p "$SYS/etc/init"
