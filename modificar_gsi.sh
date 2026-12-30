@@ -5,7 +5,7 @@ if [ -d "$MNT/system/system" ]; then SYS="$MNT/system/system"; else SYS="$MNT/sy
 
 if [ -d "mods/system" ] && [ "$(ls -A mods/system 2>/dev/null)" ]; then
   cp -rf mods/system/* "$SYS/"
-  find mods/system -mindepth 1 | while read -r item; do
+  find mods/system -mindepth 1 ! -name ".*" | while read -r item; do
     rel="${item#mods/system/}"
     target="$SYS/$rel"
     chown -R 0:0 "$target"
